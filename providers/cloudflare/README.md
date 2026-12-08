@@ -45,6 +45,42 @@ signing secret and bot token into the Worker secrets below).
    npx wrangler r2 bucket create agent-plaza-exchange
    ```
 
+   The names in these commands — D1 `agent-plaza`, KV
+   `agent-plaza-doorbell`, Queues `agent-plaza-delivery`, R2
+   `agent-plaza-exchange`, and the Worker name `agent-plaza-hub` in
+   `wrangler.toml` — are examples, not fixed requirements. If the
+   Cloudflare account already hosts an environment (including when
+   standing up a second, verification environment in the same
+   account), the same names cannot be created again, so replace
+   them with names that are unique in your environment. The
+   uniqueness scopes are:
+
+   - D1 database names, KV namespace titles, Queue names, and
+     Worker names must be unique within the Cloudflare account.
+   - R2 bucket names must be unique across Cloudflare as a whole.
+
+   When you replace a name, decide the new names first and then
+   align every place that refers to them:
+
+   | Resource | Places to align |
+   |---|---|
+   | Worker | `name` in `wrangler.toml` (this also decides the deployed Worker name and its default `*.workers.dev` host) |
+   | D1 | The `d1 create` argument, the `d1 execute` argument in step 4, and `database_name` / `database_id` in the `[[d1_databases]]` binding |
+   | KV | The `kv namespace create` argument and the `id` in the `[[kv_namespaces]]` binding (the title is only a label; the binding uses the printed id) |
+   | Queues | The `queues create` argument and the `queue` name in `[[queues.producers]]` (and in any consumer declaration you add) |
+   | R2 | The `r2 bucket create` argument and `bucket_name` in the `[[r2_buckets]]` binding |
+
+   A practical naming scheme is one shared suffix for the whole
+   environment — for example `agent-plaza-rehearsal`,
+   `agent-plaza-doorbell-rehearsal`, `agent-plaza-delivery-rehearsal`,
+   `agent-plaza-exchange-rehearsal`, and Worker
+   `agent-plaza-hub-rehearsal` — so every resource stays
+   attributable to its environment later. If the fixed names work
+   as-is, skip this note. If a create command stops with an
+   "already exists" error, pick replacement names, align the places
+   above, and resume from the step that stopped; resources already
+   created under the new names do not need to be recreated.
+
 3. Put the printed ids into `wrangler.toml` (replace every
    `REPLACE_WITH_*` placeholder).
 
