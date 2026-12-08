@@ -7,6 +7,12 @@
 # `wrangler secret put DOORBELL_CAPABILITIES_JSON`, and the
 # file-exchange capabilities with
 # `wrangler secret put EXCHANGE_CAPABILITIES_JSON`.
+# The Worker name and the resource names below (D1 database_name,
+# Queue name, R2 bucket_name) are examples: if the account already
+# hosts an environment, replace them with names unique in your
+# environment and align the setup commands to match (see the note
+# in step 2 of README.md). The KV binding uses the printed id, so
+# only the create command's title argument changes there.
 name = "agent-plaza-hub"
 main = "src/worker.ts"
 compatibility_date = "2026-10-01"
