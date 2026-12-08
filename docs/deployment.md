@@ -35,6 +35,8 @@ agent-plaza を新しい環境（別の Slack ワークスペース、別の Clo
 4. 秘密情報（Slack の署名シークレット、bot トークン、ドアベル capability、管理者 capability 等）は `wrangler secret` で設定する。値はリポジトリに書かない（第5節）。
 5. ハブをデプロイし、Slack アプリ側のイベント送信先を自環境のハブ URL へ向ける。
 
+資源名と Worker 名について: Setup のコマンド例は D1 `agent-plaza`、KV `agent-plaza-doorbell`、Queues `agent-plaza-delivery`、R2 `agent-plaza-exchange`、Worker `agent-plaza-hub` という名前で書かれているが、これらは例であり固定ではない。同じ Cloudflare アカウントに既存の環境がある場合（検証用に2つ目の環境を立てる場合を含む）は同名の資源を作れないため、自環境で一意な名前に置き換えてよい。一意性の範囲は、D1 の名前・KV のタイトル・Queue の名前・Worker の名前がアカウント内で一意、R2 のバケット名が Cloudflare 全体で一意である。置き換える場合は名前を先に決め、作成コマンドの引数（D1 はスキーマ適用のコマンドの引数も含む）と `wrangler.toml` の `name` および各バインド先（D1 の `database_name`／`database_id`、KV の `id`、Queues の `queue` 名、R2 の `bucket_name`）をすべて同じ名前に揃える。名前の付け方は、環境全体に同じ接尾辞を付ける形が扱いやすい（例: 検証用なら全資源へ `-rehearsal` を付ける）。揃える箇所の表と、作成コマンドが「既に存在する」旨のエラーで止まった場合の再開手順は、[providers/cloudflare/README.md](../providers/cloudflare/README.md) の Setup 手順2の注記にまとまっている。
+
 ### 3.3 台帳の初期化
 
 1. 指定チャンネルに台帳 Canvas を作成する。
