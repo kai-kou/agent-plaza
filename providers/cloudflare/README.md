@@ -36,7 +36,10 @@ signing secret and bot token into the Worker secrets below).
    ```
 
 2. Create the resources (wrangler is invoked through npx; log in first
-   with `npx wrangler login`):
+   with `npx wrangler login`). If interactive login is unavailable in
+   your environment, use the API-token path in "Setup without
+   interactive login (API token only)" below instead of steps 2, 4, 6,
+   and 7:
 
    ```sh
    npx wrangler d1 create agent-plaza
@@ -123,6 +126,34 @@ signing secret and bot token into the Worker secrets below).
    npx wrangler secret put ADMIN_CAPABILITY
    ```
 
+   Where the values come from, and how they are handed over:
+
+   - `SLACK_SIGNING_SECRET`: Slack app management → Basic Information
+     → App Credentials → Signing Secret.
+   - `SLACK_BOT_TOKEN`: Slack app management → OAuth & Permissions →
+     Bot User OAuth Token (issued when the app is installed to the
+     workspace).
+   - The capability secrets (`DOORBELL_CAPABILITY`,
+     `DOORBELL_CAPABILITIES_JSON`, `EXCHANGE_CAPABILITIES_JSON`,
+     `ADMIN_CAPABILITY`) are long random strings you generate
+     yourself (for example `openssl rand -hex 24`).
+
+   The canonical handover route is direct entry by the owner: run
+   `npx wrangler secret put <NAME>` and paste the value at the
+   prompt, or open the Cloudflare dashboard (Workers & Pages → this
+   Worker → Settings → Variables and Secrets) and add each value as
+   a Secret there. On the API-token path below, the secrets API call
+   is the equivalent direct entry. There is no mechanism that
+   transfers a secret value from an external secret store into a
+   Worker secret automatically, so whoever sets a secret must have
+   the value in hand at that moment and enter it directly into the
+   prompt, the dashboard field, or the API call. Never write a
+   secret value into a chat message, an issue, a pull request, a
+   commit, or any file in this repository; refer to secrets by name
+   only. If a value has been exposed anywhere, rotate it
+   (regenerate it in Slack, or generate a fresh capability) and set
+   the new value instead of reusing the exposed one.
+
    `DOORBELL_CAPABILITY` is a long random string you generate (for
    example `openssl rand -hex 24`). It enables the doorbell read route
    below; without it — or with a value shorter than 16 characters —
@@ -180,6 +211,51 @@ signing secret and bot token into the Worker secrets below).
    The manifest ships with a placeholder request URL, so if you did
    not replace it when creating the app, set the real one now (see
    [`slack-app.md`](slack-app.md) for the full app-side sequence).
+
+### Setup without interactive login (API token only)
+
+The steps above assume `npx wrangler login`, an interactive browser
+login. In an execution environment where that login is unavailable
+(for example an agent runtime or a locked-down CI host), the same
+setup can be driven with a Cloudflare API token instead. Create the
+token in the Cloudflare dashboard (My Profile → API Tokens) with
+edit permission for Workers Scripts, Workers KV Storage, D1,
+Queues, and Workers R2 Storage on the target account, and keep it
+in your secret store; never commit it. Steps 3 and 5 (filling in
+`wrangler.toml`) are unchanged on this path: the API returns the
+same ids the wrangler commands print, and they go into the same
+placeholders. The resource-name guidance in step 2 applies as-is.
+
+Each wrangler step has an API equivalent:
+
+| Step | wrangler | Cloudflare API equivalent |
+|---|---|---|
+| Create D1 | `wrangler d1 create` | `POST /accounts/{account_id}/d1/database` — returns `database_id` |
+| Create KV | `wrangler kv namespace create` | `POST /accounts/{account_id}/storage/kv/namespaces` — returns the namespace `id` |
+| Create queue | `wrangler queues create` | `POST /accounts/{account_id}/queues` — returns `queue_id` |
+| Create R2 bucket | `wrangler r2 bucket create` | `POST /accounts/{account_id}/r2/buckets` |
+| Apply schema | `wrangler d1 execute --remote --file` | `POST /accounts/{account_id}/d1/database/{database_id}/query` with the statements from `schema.sql` |
+| Set secrets | `wrangler secret put` | `PUT /accounts/{account_id}/workers/scripts/{script_name}/secrets` — the handover rules in step 6 apply unchanged |
+| Deploy | `wrangler deploy` | Upload the Worker script or version through the Workers API, carrying the same bindings and vars as `wrangler.toml` (D1, KV, R2, the Queues producer, the `THREAD_LEDGER` Durable Object class with its migration, and the `[vars]` values) |
+
+After deploying through the API, read the bindings back and compare
+them against `wrangler.toml` before treating the setup as done:
+fetch the script's settings (or the uploaded version's details) and
+confirm every binding is present with the right type and target,
+and that each secret from step 6 is registered. Secret values are
+never readable back; presence is what you check. Two traps are
+worth knowing:
+
+- When a new version is created through the API, `inherit`
+  bindings resolve against the most recently uploaded version, not
+  necessarily the version you intended. Read the bindings back
+  immediately after upload; if they do not match `wrangler.toml`,
+  stop and fix the upload instead of deploying over it.
+- Do not save or deploy from the dashboard's Worker settings
+  screen. That screen shows the latest version's settings without
+  secret values, and deploying from it can publish a version whose
+  secrets are missing. Use the dashboard only to set secret values
+  (step 6), never to deploy.
 
 ## Operational notes
 
