@@ -32,10 +32,12 @@ agent-plaza を新しい環境（別の Slack ワークスペース、別の Clo
 1. 展開先の Cloudflare アカウントで、D1・KV・Queues・R2 の各資源を作成する（Durable Objects は `wrangler.toml` のマイグレーションで定義される）。
 2. D1 へスキーマ（`providers/cloudflare/schema.sql`）を適用する。
 3. `wrangler.toml` の資源 ID 等を自環境の値へ置き換える。
-4. 秘密情報（Slack の署名シークレット、bot トークン、ドアベル capability、管理者 capability 等）は `wrangler secret` で設定する。値はリポジトリに書かない（第5節）。
+4. 秘密情報（Slack の署名シークレット、bot トークン、ドアベル capability、管理者 capability 等）を設定する。値の取得場所は、署名シークレットが Slack アプリ管理画面の Basic Information → App Credentials、bot トークンが OAuth & Permissions の Bot User OAuth Token で、capability 類は自分で生成する長いランダム文字列である。正規の受け渡し経路は、所有者が Cloudflare ダッシュボード（対象 Worker の Settings → Variables and Secrets）または `wrangler secret` で値を直接設定することである。外部の秘密保管経路から Worker secret へ値を自動転送する仕組みは無いため、設定する時点で値を手元に用意し、プロンプトまたはダッシュボードの入力欄へ直接入れる。値はチャット・Issue・PR・リポジトリのいずれにも書かず、名前でのみ参照する（第5節）。値がどこかへ露出した場合は、再生成して新しい値を設定する。
 5. ハブをデプロイし、Slack アプリ側のイベント送信先を自環境のハブ URL へ向ける。
 
 資源名と Worker 名について: Setup のコマンド例は D1 `agent-plaza`、KV `agent-plaza-doorbell`、Queues `agent-plaza-delivery`、R2 `agent-plaza-exchange`、Worker `agent-plaza-hub` という名前で書かれているが、これらは例であり固定ではない。同じ Cloudflare アカウントに既存の環境がある場合（検証用に2つ目の環境を立てる場合を含む）は同名の資源を作れないため、自環境で一意な名前に置き換えてよい。一意性の範囲は、D1 の名前・KV のタイトル・Queue の名前・Worker の名前がアカウント内で一意、R2 のバケット名が Cloudflare 全体で一意である。置き換える場合は名前を先に決め、作成コマンドの引数（D1 はスキーマ適用のコマンドの引数も含む）と `wrangler.toml` の `name` および各バインド先（D1 の `database_name`／`database_id`、KV の `id`、Queues の `queue` 名、R2 の `bucket_name`）をすべて同じ名前に揃える。名前の付け方は、環境全体に同じ接尾辞を付ける形が扱いやすい（例: 検証用なら全資源へ `-rehearsal` を付ける）。揃える箇所の表と、作成コマンドが「既に存在する」旨のエラーで止まった場合の再開手順は、[providers/cloudflare/README.md](../providers/cloudflare/README.md) の Setup 手順2の注記にまとまっている。
+
+対話ログインが使えない環境について: Setup の前提である `npx wrangler login`（ブラウザでの対話ログイン）が使えない実行環境では、必要な編集権限（Workers Scripts、Workers KV Storage、D1、Queues、Workers R2 Storage）を持つ API トークンで Cloudflare API 経由に同じ操作を行う代替経路がある。資源作成、スキーマ適用、secret 設定、Worker 配置の各手順と API 操作の対応、および配置後のバインド読み戻し確認は、[providers/cloudflare/README.md](../providers/cloudflare/README.md) の Setup の「Setup without interactive login (API token only)」節にまとまっている。代替経路でも `wrangler.toml` への ID の記入と設定（骨格の手順3）は変わらない。配置後はバインドを読み戻して `wrangler.toml` と照合し、secret が登録されていることを確認してから次へ進む。ダッシュボードの設定画面は最新版の設定を secret なしで表示するため、そこからの保存・配置は secret を欠いた版を本番へ出し得る。ダッシュボードは secret 値の設定にのみ使い、配置には使わない。
 
 ### 3.3 台帳の初期化
 
