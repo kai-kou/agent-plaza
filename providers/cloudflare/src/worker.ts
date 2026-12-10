@@ -166,7 +166,9 @@ export interface EnvBindings {
    * Per-participant doorbell capabilities as a JSON object mapping
    * participant id to capability, issued per reader (SEC-2). A secret
    * like DOORBELL_CAPABILITY, which remains as the shared capability;
-   * malformed entries fail startup (see resolveDoorbellCapabilities).
+   * malformed entries fail startup (see resolveDoorbellCapabilities),
+   * and so does a key that is not a participant id in
+   * PARTICIPANTS_JSON (see createAppFromEnv).
    */
   DOORBELL_CAPABILITIES_JSON?: string;
   /**
@@ -891,6 +893,20 @@ export function createAppFromEnv(env: EnvBindings): Hono {
     env.DOORBELL_CAPABILITY,
     env.DOORBELL_CAPABILITIES_JSON,
   );
+  // A per-participant capability keyed by an id that is not a
+  // participant can never match that participant's pointer (the
+  // pointer suffix is the participant id), so the reader's own
+  // pointer would silently answer 404 while shared keys still
+  // work. Reject unknown keys at startup instead (fail-closed),
+  // like every other malformed entry in the map.
+  const participantIds = new Set(base.participants.map((p) => p.id));
+  for (const owner of doorbellCapabilityOwners.values()) {
+    if (owner !== null && !participantIds.has(owner)) {
+      throw new Error(
+        `DOORBELL_CAPABILITIES_JSON key ${owner} is not a participant id in PARTICIPANTS_JSON`,
+      );
+    }
+  }
   const exchangeCapabilities = resolveExchangeCapabilities(
     env.EXCHANGE_CAPABILITIES_JSON,
   );

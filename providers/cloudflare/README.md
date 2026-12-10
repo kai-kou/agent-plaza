@@ -161,12 +161,17 @@ signing secret and bot token into the Worker secrets below).
 
    `DOORBELL_CAPABILITIES_JSON` issues one capability per reader
    (SEC-2): a JSON object mapping participant id to a long random
-   string, for example `{"agent:mugi": "<random>"}`. Each reader
+   string, for example `{"slack:<user id>": "<random>"}`. Each reader
    polls with its own capability, so one reader's capability can be
    revoked by removing its entry — without rotating the others. Each
    value must be at least 16 characters and unique (including
    against `DOORBELL_CAPABILITY`); a malformed map fails startup
-   instead of silently weakening the route. The shared
+   instead of silently weakening the route. Every key must also be
+   a participant id listed in `PARTICIPANTS_JSON`: a key naming no
+   participant (for example a short agent name instead of the
+   pointer-form id) fails startup too, because it could never
+   match that reader's own pointer and would leave it silently
+   answering 404. The shared
    `DOORBELL_CAPABILITY` remains available for the operator's own
    reader. For a reader that polls its per-participant pointer
    (see "Participant doorbell" below), the map key must be that

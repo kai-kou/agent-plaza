@@ -4,7 +4,9 @@
 # signing secret is set with `wrangler secret put SLACK_SIGNING_SECRET`
 # and the doorbell read capabilities with
 # `wrangler secret put DOORBELL_CAPABILITY` and
-# `wrangler secret put DOORBELL_CAPABILITIES_JSON`, and the
+# `wrangler secret put DOORBELL_CAPABILITIES_JSON` (its keys must be
+# participant ids from PARTICIPANTS_JSON; unknown keys fail startup),
+# and the
 # file-exchange capabilities with
 # `wrangler secret put EXCHANGE_CAPABILITIES_JSON`.
 # The Worker name and the resource names below (D1 database_name,

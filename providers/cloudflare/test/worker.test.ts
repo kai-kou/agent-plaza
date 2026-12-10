@@ -366,7 +366,7 @@ describe('worker app (doorbell read route)', () => {
   it('serves the flag through a per-participant capability', async () => {
     const CAP2 = 'mugi-capability-0123456789abcdef';
     const { env, kv } = makeEnv(false);
-    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'agent:mugi': CAP2 });
+    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'slack:U200': CAP2 });
     kv.data.set(
       `doorbell:${THREAD}`,
       JSON.stringify({ eventId: 'Ev1', ts: '2026-10-27T00:00:00.000Z' }),
@@ -390,7 +390,7 @@ describe('worker app (doorbell read route)', () => {
     const CAP2 = 'mugi-capability-0123456789abcdef';
     const { env, kv } = makeEnv(false);
     env.DOORBELL_CAPABILITY = CAP;
-    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'agent:mugi': CAP2 });
+    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'slack:U200': CAP2 });
     kv.data.set(
       `doorbell:${THREAD}`,
       JSON.stringify({ eventId: 'Ev1', ts: '2026-10-27T00:00:00.000Z' }),
@@ -412,8 +412,8 @@ describe('worker app (doorbell read route)', () => {
     // Every per-participant capability lives in the one JSON map,
     // keyed by participant id (SEC-2).
     env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({
-      'agent:mugi': CAP2,
-      'agent:third': CAP3,
+      'slack:U200': CAP2,
+      'slack:U100': CAP3,
     });
     kv.data.set(
       `doorbell:${THREAD}`,
@@ -437,7 +437,7 @@ describe('worker app (doorbell read route)', () => {
   it('serves the flag through a per-participant JSON capability in the header forms', async () => {
     const CAP3 = 'third-capability-0123456789abcdef';
     const { env, kv } = makeEnv(false);
-    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'agent:third': CAP3 });
+    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'slack:U100': CAP3 });
     kv.data.set(
       `doorbell:${THREAD}`,
       JSON.stringify({ eventId: 'Ev1', ts: '2026-10-27T00:00:00.000Z' }),
@@ -470,7 +470,7 @@ describe('worker app (doorbell read route)', () => {
     const CAP3 = 'third-capability-0123456789abcdef';
     const { env, kv } = makeEnv(false);
     env.DOORBELL_CAPABILITY = CAP;
-    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'agent:mugi': CAP2 });
+    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'slack:U200': CAP2 });
     // A deployment still carrying a dedicated per-participant secret
     // binding from before the JSON unification: the binding is not
     // read anymore, so its value must not take effect, and its
@@ -493,9 +493,9 @@ describe('worker app (doorbell read route)', () => {
     env.DOORBELL_CAPABILITY = CAP;
     // The map key is the participant id exactly as it appears in the
     // per-participant pointer (D-22), so the scoping compares equal.
-    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'slack:U300': CAP3 });
-    const ownPointer = 'C1:__latest__:slack:U300';
-    const otherPointer = 'C1:__latest__:slack:U400';
+    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'slack:U200': CAP3 });
+    const ownPointer = 'C1:__latest__:slack:U200';
+    const otherPointer = 'C1:__latest__:slack:U100';
     kv.data.set(
       `doorbell:${ownPointer}`,
       JSON.stringify({ eventId: 'EvOwn', ts: '2026-10-27T00:00:00.000Z' }),
@@ -517,6 +517,19 @@ describe('worker app (doorbell read route)', () => {
     // and the shared capability reads participant pointers.
     expect((await app.request(doorbellUrl(CAP3, THREAD))).status).toBe(200);
     expect((await app.request(doorbellUrl(CAP, ownPointer))).status).toBe(200);
+  });
+
+  it('rejects a per-participant capability keyed by an unknown participant id at startup', () => {
+    const CAP3 = 'third-capability-0123456789abcdef';
+    const { env } = makeEnv(false);
+    // A key that is not a participant id in PARTICIPANTS_JSON (here
+    // a short agent name instead of the pointer-form id) can never
+    // match the reader's own pointer, so startup rejects it instead
+    // of leaving the own pointer silently answering 404.
+    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'agent:third': CAP3 });
+    expect(() => createAppFromEnv(env)).toThrow(/not a participant id/);
+    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'slack:U999': CAP3 });
+    expect(() => createAppFromEnv(env)).toThrow(/not a participant id/);
   });
 
   it('resolves per-participant capabilities from the JSON map and rejects invalid entries', () => {
@@ -618,7 +631,7 @@ describe('worker app (doorbell read route)', () => {
   it('serves the flag through a per-participant capability in a header', async () => {
     const CAP2 = 'mugi-capability-0123456789abcdef';
     const { env, kv } = makeEnv(false);
-    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'agent:mugi': CAP2 });
+    env.DOORBELL_CAPABILITIES_JSON = JSON.stringify({ 'slack:U200': CAP2 });
     kv.data.set(
       `doorbell:${THREAD}`,
       JSON.stringify({ eventId: 'Ev1', ts: '2026-10-27T00:00:00.000Z' }),
